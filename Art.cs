@@ -36,6 +36,47 @@ public static class Art
         g.TextRenderingHint = TextRenderingHint.ClearTypeGridFit;
     }
 
+    // Fills a shape from the bottom of the given bounds up to the charge level.
+    static void Fill(Graphics g, GraphicsPath p, RectangleF bounds, int pct, Color level)
+    {
+        RectangleF b = RectangleF.Inflate(bounds, 1, 1);
+        float cut = Math.Max(0.001f, Math.Min(0.998f, (1 + bounds.Height * (1 - pct / 100f)) / b.Height));
+        using (LinearGradientBrush br = new LinearGradientBrush(b, level, level, 90f))
+        {
+            Color none = Color.FromArgb(0, level);
+            ColorBlend cb = new ColorBlend();
+            cb.Colors = new Color[] { none, none, level, level };
+            cb.Positions = new float[] { 0f, cut, cut + 0.001f, 1f };
+            br.InterpolationColors = cb;
+            g.FillPath(br, p);
+        }
+    }
+
+    // Headphones: a band and two ear cups that fill with the charge level.
+    static void Headphones(Graphics g, RectangleF r, int pct, Color line, Color level, float stroke, float gap)
+    {
+        float cw = r.Width * 0.3f, ch = r.Height * 0.5f, top = r.Bottom - ch;
+        using (Pen pen = new Pen(line, stroke))
+        {
+            float x = r.X + cw / 2, w = r.Width - cw;
+            using (GraphicsPath band = new GraphicsPath())
+            {
+                band.AddLine(x, top, x, r.Y + stroke / 2 + w / 2);
+                band.AddArc(x, r.Y + stroke / 2, w, w, 180, 180);
+                band.AddLine(x + w, r.Y + stroke / 2 + w / 2, x + w, top);
+                g.DrawPath(pen, band);
+            }
+            foreach (float cx in new float[] { r.X, r.Right - cw })
+            {
+                RectangleF cup = new RectangleF(cx, top, cw, ch);
+                using (GraphicsPath p = Round(RectangleF.Inflate(cup, -stroke / 2, -stroke / 2), cw * 0.42f)) g.DrawPath(pen, p);
+                if (pct <= 0) continue;
+                RectangleF n = RectangleF.Inflate(cup, -(stroke + gap), -(stroke + gap));
+                using (GraphicsPath p = Round(n, n.Width * 0.42f)) Fill(g, p, n, pct, level);
+            }
+        }
+    }
+
     // Mouse silhouette whose body fills from the bottom with the charge level.
     static void Mouse(Graphics g, RectangleF r, int pct, Color line, Color level, float stroke, float gap)
     {
@@ -45,18 +86,8 @@ public static class Art
 
         if (pct > 0)
         {
-            RectangleF n = RectangleF.Inflate(r, -(stroke + gap), -(stroke + gap)), b = RectangleF.Inflate(n, 1, 1);
-            float cut = Math.Max(0.001f, Math.Min(0.998f, (1 + n.Height * (1 - pct / 100f)) / b.Height));
-            using (GraphicsPath p = Round(n, n.Width / 2))
-            using (LinearGradientBrush br = new LinearGradientBrush(b, level, level, 90f))
-            {
-                Color none = Color.FromArgb(0, level);
-                ColorBlend cb = new ColorBlend();
-                cb.Colors = new Color[] { none, none, level, level };
-                cb.Positions = new float[] { 0f, cut, cut + 0.001f, 1f };
-                br.InterpolationColors = cb;
-                g.FillPath(br, p);
-            }
+            RectangleF n = RectangleF.Inflate(r, -(stroke + gap), -(stroke + gap));
+            using (GraphicsPath p = Round(n, n.Width / 2)) Fill(g, p, n, pct, level);
         }
         float w = Math.Max(stroke * 1.3f, r.Width * 0.12f), cx = r.X + r.Width / 2;
         using (GraphicsPath p = Round(new RectangleF(cx - w / 2, r.Y + r.Height * 0.2f, w, r.Height * 0.22f), w / 2))
@@ -157,7 +188,7 @@ public static class Art
     }
 
     // Flyout card, laid out on a 300x136 grid and scaled by k.
-    public static void Card(Graphics g, float k, int pct, string status, bool light)
+    public static void Card(Graphics g, float k, string name, bool headset, int pct, string status, bool light)
     {
         Setup(g);
         Color back = light ? Color.FromArgb(249, 249, 249) : Color.FromArgb(32, 32, 34);
@@ -166,7 +197,9 @@ public static class Art
         Color track = light ? Color.FromArgb(225, 225, 228) : Color.FromArgb(58, 58, 62);
         Color level = Level(pct);
         g.Clear(back);
-        Mouse(g, new RectangleF(26 * k, 24 * k, 54 * k, 88 * k), pct, pct > 0 ? text : dim, level, 3 * k, 3 * k);
+        Color line = pct > 0 ? text : dim;
+        if (headset) Headphones(g, new RectangleF(17 * k, 30 * k, 72 * k, 76 * k), pct, line, level, 3 * k, 2.5f * k);
+        else Mouse(g, new RectangleF(26 * k, 24 * k, 54 * k, 88 * k), pct, line, level, 3 * k, 3 * k);
 
         float x = 106 * k, w = 170 * k;
         using (Font title = new Font("Segoe UI Semibold", 13 * k, GraphicsUnit.Pixel))
@@ -179,7 +212,7 @@ public static class Art
         using (StringFormat sf = new StringFormat(StringFormat.GenericTypographic))
         {
             sf.FormatFlags |= StringFormatFlags.NoWrap;
-            g.DrawString("AJAZZ AJ179 Pro", title, bDim, x, 16 * k, sf);
+            g.DrawString(name, title, bDim, x, 16 * k, sf);
             g.DrawString(pct > 0 ? pct + "%" : "\u2013", big, bText, x - 1 * k, 30 * k, sf);
             using (GraphicsPath p = Round(new RectangleF(x, 86 * k, w, 6 * k), 3 * k)) g.FillPath(bTrack, p);
             if (pct > 0)
