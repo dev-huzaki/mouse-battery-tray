@@ -14,6 +14,10 @@
 - Левый клик открывает карточку с зарядом, правый – меню с настройками и автозапуском.
 - Программа только читает данные с приёмника и ничего не записывает в мышь.
 
+## Установка
+
+Скачайте `MouseBatteryTray.exe` из [Releases](https://github.com/dev-huzaki/mouse-battery-tray/releases/latest) и запустите. Файл не подписан, поэтому SmartScreen может показать предупреждение.
+
 ## Сборка
 
 Нужна только Windows 10/11: компилятор C# входит в .NET Framework 4.x, отдельный SDK не требуется.
@@ -46,3 +50,7 @@ powershell -ExecutionPolicy Bypass -File build.ps1
 Цвет хранится в `HKCU\Software\MouseBatteryTray`, автозапуск – в `HKCU\Software\Microsoft\Windows\CurrentVersion\Run`. Для удаления выключите автозапуск в меню, выйдите из программы и удалите файл.
 
 Проект не связан с AJAZZ.
+
+## Лицензия
+
+[MIT](LICENSE)
